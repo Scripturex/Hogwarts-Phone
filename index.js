@@ -464,7 +464,7 @@ function setupSettingsPanel() {
         const fab = document.getElementById('gp-fab');
         if (fab) {
             const vw = window.innerWidth, vh = window.innerHeight;
-            fab.style.left = `${vw - 48 - 16}px`;
+            fab.style.left = `${vw - 46 - 16}px`;
             fab.style.top = `${Math.round(vh * 0.55)}px`;
             fab.style.right = 'auto';
             fab.style.bottom = 'auto';

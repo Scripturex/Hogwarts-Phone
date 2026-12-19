@@ -231,7 +231,7 @@ button.gp-hog-row { cursor: pointer; }
 /* ═══ Hogsmeade, Dances, Love Letters (hogwarts-life-ui.js) ═══ */
 .gp-hog-field { display: block; margin: 10px 4px; font-size: 12px; color: var(--gp-text-dim); }
 .gp-hog-field span { display: block; margin-bottom: 4px; font-weight: 700; }
-.gp-hog-field input, .gp-hog-field textarea, .gp-hog-plan > textarea, .gp-hog-guess input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: var(--gp-text); font: inherit; font-size: 14px; resize: vertical; }
+.gp-hog-field input, .gp-hog-field select, .gp-hog-field textarea, .gp-hog-plan > textarea, .gp-hog-guess input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: var(--gp-text); font: inherit; font-size: 14px; resize: vertical; }
 .gp-hog-plan > textarea { margin: 8px 4px 0; width: calc(100% - 8px); }
 .gp-hog-plan .gp-hog-big { display: flex; width: calc(100% - 8px); margin: 14px 4px 4px; }
 .gp-hog-places { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
@@ -277,7 +277,7 @@ button.gp-hog-row { cursor: pointer; }
 .gp-hog-check { display: flex; align-items: center; gap: 8px; margin: 12px 4px; font-size: 14px; cursor: pointer; }
 .gp-hog-check input { width: 18px; height: 18px; accent-color: #c06a9a; }
 
-/* Daily Prophet and Moving Pictures (wizarding re-themes of Twitter and Instagram) */
+/* Daily Prophet and Wizardgram (wizarding re-themes of Twitter and Instagram) */
 #gp-phone.gp-wizarding .gp-prophet-title { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 18px; letter-spacing: .03em; white-space: nowrap; }
 #gp-phone.gp-wizarding .gp-tw-card { font-family: 'GP Cormorant', Georgia, serif; font-size: 15px; }
 #gp-phone.gp-wizarding .gp-insta-header h1 { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 19px; letter-spacing: .03em; }
@@ -353,8 +353,6 @@ button.gp-hog-row { cursor: pointer; }
 .gp-hog-new { color: #ffd66a; font-family: 'GP Cinzel', Georgia, serif; }
 .gp-hog-frog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 4px; }
 .gp-hog-frogcard { position: relative; padding: 8px 6px 10px; border-radius: 10px; text-align: center; color: #3a2a17; background: linear-gradient(180deg, #efe2c2, #d8c090); border: 2px solid #8a6a3a; }
-.gp-hog-frogcard.gp-hog-rare { border-color: #9ab0c8; background: linear-gradient(180deg, #e8eef6, #b8c8dc); }
-.gp-hog-frogcard.gp-hog-legendary { border-color: #e8c36a; background: linear-gradient(180deg, #fff2c0, #e8c36a); box-shadow: 0 0 12px rgba(232, 195, 106, .6); }
 .gp-hog-frogcard.gp-hog-missing { color: var(--gp-text-dim); background: var(--gp-glass); border: 2px dashed var(--gp-border-soft); }
 .gp-hog-portrait { height: 54px; display: grid; place-items: center; margin-bottom: 6px; border-radius: 50% 50% 8px 8px; background: rgba(0, 0, 0, .12); font-size: 22px; font-weight: 800; }
 .gp-hog-frogcard b { display: block; font-size: 12px; line-height: 1.2; font-family: 'GP Cinzel', Georgia, serif; }
@@ -379,3 +377,77 @@ button.gp-hog-row { cursor: pointer; }
 .gp-hog-memo p { margin: 0; font-size: 14px; line-height: 1.55; }
 .gp-hog-memo-urgent h3 { color: #a02020; }
 .gp-hog-memo-seal { position: absolute; right: 16px; bottom: 12px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #f4e0e0; background: radial-gradient(circle at 35% 30%, #6a4ab0, #3a2470); transform: rotate(-12deg); }
+
+/* Knockturn Alley: the shady side street, its own app */
+.gp-app-knockturn { background: linear-gradient(145deg, #0f1a12, #3e5a44) !important; }
+#gp-phone.gp-skin-arcane .gp-app-knockturn { background: radial-gradient(circle at 50% 50%, #142018 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #b8f0c8 !important; }
+#gp-phone .gp-shop-catalog.gp-knockturn {
+    background: radial-gradient(120% 60% at 50% 0%, rgba(60, 110, 70, .28), transparent 60%), linear-gradient(180deg, #0b120d, #070a08) !important;
+    color: #d6e8d8;
+}
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-market-header h2 { color: #9fe0b0; text-shadow: 0 0 10px rgba(80, 200, 120, .45); letter-spacing: .04em; }
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-shop-store { border-color: rgba(120, 200, 140, .25) !important; background: rgba(20, 40, 26, .55) !important; }
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-shop-item-price { color: #9fe0b0; }
+.gp-hog-field select option { background: #1a1230; color: #f3e6c4; }
+
+/* Frog card rarity: common gray, uncommon green, rare blue, epic purple, legendary gold */
+.gp-hog-frogcard.gp-hog-r-common { color: #2b2f35; border-color: #8a8f96; background: linear-gradient(180deg, #eceef0, #b9bec5); }
+.gp-hog-frogcard.gp-hog-r-uncommon { color: #183a20; border-color: #4f9a5f; background: linear-gradient(180deg, #e4f4e6, #a3d4ab); }
+.gp-hog-frogcard.gp-hog-r-rare { color: #14284a; border-color: #4f7fc8; background: linear-gradient(180deg, #e5eefb, #a6c0ec); box-shadow: 0 0 8px rgba(80, 130, 220, .45); }
+.gp-hog-frogcard.gp-hog-r-epic { color: #2c1448; border-color: #8a5ac8; background: linear-gradient(180deg, #f1e6fb, #c4a4ec); box-shadow: 0 0 12px rgba(150, 90, 220, .6); }
+.gp-hog-frogcard.gp-hog-r-legendary { color: #3a2808; border-color: #f0c84a; background: linear-gradient(115deg, #fff6c8 0%, #f2cf62 30%, #fff8dc 45%, #e3b23c 60%, #fff0b0 100%); background-size: 220% 100%; box-shadow: 0 0 16px rgba(240, 200, 74, .85), inset 0 0 0 1px #fff5c8; animation: gp-hog-shine 3.5s linear infinite; }
+@keyframes gp-hog-shine { to { background-position: -220% 0; } }
+.gp-hog-frogcard.gp-hog-missing { color: var(--gp-text-dim); background: var(--gp-glass); border-style: dashed; box-shadow: none; animation: none; }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-common { border-color: rgba(185, 190, 197, .5); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-uncommon { border-color: rgba(100, 180, 115, .55); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-rare { border-color: rgba(100, 150, 230, .6); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-epic { border-color: rgba(160, 110, 230, .65); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-legendary { border-color: rgba(240, 200, 74, .75); }
+.gp-hog-rarity { position: absolute; top: 4px; left: 0; right: 0; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.gp-hog-frogcard .gp-hog-portrait { margin-top: 8px; }
+.gp-hog-count-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 1px 5px; border-radius: 10px; background: #2b1d10; color: #ffe2a0; font-size: 10px; font-weight: 800; border: 1px solid #c9a050; }
+.gp-hog-frogcard .gp-hog-buy { display: block; width: 100%; margin-top: 6px; padding: 5px 0; border: 0; border-radius: 8px; background: #2b1d10; color: #ffe2a0; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.gp-hog-frogcard .gp-hog-buy:disabled { opacity: .45; cursor: default; }
+.gp-hog-rarity-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 4px 0 10px; font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-rarity-key span { display: inline-flex; align-items: center; gap: 4px; }
+.gp-hog-rarity-key i { width: 9px; height: 9px; border-radius: 50%; }
+.gp-hog-rarity-key .gp-hog-r-common i { background: #b9bec5; }
+.gp-hog-rarity-key .gp-hog-r-uncommon i { background: #5fbf72; }
+.gp-hog-rarity-key .gp-hog-r-rare i { background: #5b8fe0; }
+.gp-hog-rarity-key .gp-hog-r-epic i { background: #a070e0; }
+.gp-hog-rarity-key .gp-hog-r-legendary i { background: #f0c84a; box-shadow: 0 0 6px #f0c84a; }
+.gp-hog-market-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-market-head > i { font-size: 20px; color: #e8c36a; }
+.gp-hog-vault { white-space: nowrap; font-weight: 800; font-size: 12px; color: #e8c36a; }
+.gp-hog-reveal-legendary { box-shadow: 0 0 24px rgba(240, 200, 74, .7); }
+.gp-hog-reveal-epic { box-shadow: 0 0 18px rgba(160, 110, 230, .6); }
+
+/* Gringotts: items in vault */
+.gp-wallet-vault { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.gp-wallet-vault-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(232, 195, 106, .08); border: 1px solid rgba(232, 195, 106, .25); }
+.gp-wallet-vault-icon { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #2c1a08; background: radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 40%, #a8772b); }
+.gp-wallet-vault-item .gp-wallet-operation-copy { flex: 1; min-width: 0; }
+.gp-wallet-vault-item .gp-wallet-operation-copy b, .gp-wallet-vault-item .gp-wallet-operation-copy small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.gp-wallet-vault-take { flex: 0 0 auto; padding: 5px 9px; border-radius: 9px; border: 1px solid rgba(232, 195, 106, .45); background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
+.gp-wallet-vault-empty { margin: 0; padding: 10px 12px; font-size: 12px; opacity: .7; font-style: italic; }
+.gp-wallet-vault-add { display: flex; gap: 6px; }
+.gp-wallet-vault-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(232, 195, 106, .3); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; font-size: 13px; }
+.gp-wallet-vault-add button { width: 38px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #e8c36a, #b07a2a); color: #2c1a08; cursor: pointer; }
+
+/* House: stats and gossip */
+.gp-hog-tabs { overflow-x: auto; scrollbar-width: none; }
+.gp-hog-tabs::-webkit-scrollbar { display: none; }
+.gp-hog-tabs button { flex: 1 0 auto; }
+.gp-hog-statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; text-align: center; }
+.gp-hog-statgrid b { display: block; font-size: 18px; font-family: 'GP Cinzel', Georgia, serif; color: var(--ha, #e8c36a); }
+.gp-hog-statgrid small { display: block; font-size: 10px; color: var(--gp-text-dim); line-height: 1.2; }
+.gp-hog-gossip-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-gossip-head > i { font-size: 20px; color: var(--ha, #e8c36a); }
+.gp-hog-gossip-head .gp-hog-accept { white-space: nowrap; }
+.gp-hog-gossip { position: relative; margin: 8px 4px; padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); border-left: 3px solid var(--ha, #e8c36a); }
+.gp-hog-gossip.gp-hog-heat-3 { border-left-color: #e0413a; box-shadow: 0 0 12px rgba(224, 65, 58, .25); }
+.gp-hog-gossip-top { display: flex; align-items: center; gap: 6px; font-size: 12px; padding-right: 22px; }
+.gp-hog-heat { font-size: 10px; letter-spacing: -2px; }
+.gp-hog-gossip p { margin: 6px 0 4px; font-style: italic; line-height: 1.35; }
+.gp-hog-gossip small { font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-gossip-x { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--gp-text-dim); cursor: pointer; }

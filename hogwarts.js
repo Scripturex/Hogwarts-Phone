@@ -21,7 +21,7 @@ export const HOUSE_STYLE = {
 export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs', 'hogsmeade', 'dances', 'letters',
     'wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'];
 
-const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|sorted|class|homework|grade|club|hogsmeade|dance|letter';
+const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|gossip|sorted|class|homework|grade|club|hogsmeade|dance|letter';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const SPELL_STATUS = ['heard of', 'learning', 'learned', 'mastered'];
 
@@ -60,6 +60,7 @@ export function hogStore() {
     if (!h.outfits || typeof h.outfits !== 'object') h.outfits = {};   // dance id -> { text, color, at, chatLength }
     if (!Array.isArray(h.sentLetters)) h.sentLetters = [];             // { id, to, text, anonymous, seal, at, chatLength }
     if (!h.guesses || typeof h.guesses !== 'object') h.guesses = {};   // letter id -> guessed name
+    if (!Array.isArray(h.gossip)) h.gossip = [];                       // house gossip from the phone: { id, text, about, source, heat, at }
     return h;
 }
 
@@ -78,7 +79,7 @@ export function hogState() {
         house: store.house, sortedBy: '',
         points: Object.fromEntries(HOUSES.map((h) => [h, 0])), pointLog: [],
         events: new Map(), spells: new Map(), potions: new Map(), ingredients: new Map(),
-        brews: [], invites: new Map(), chat: [], keys: [],
+        brews: [], invites: new Map(), chat: [], gossip: [], keys: [],
         classes: new Map(), homework: new Map(), grades: [], clubNews: [],
         trips: new Map(), visits: [], permission: '', dances: new Map(), letters: [],
         clubs: new Map(DEFAULT_CLUBS.map((c) => [c.id, { ...c, news: [], joined: false }])),
@@ -308,6 +309,12 @@ function apply(s, kind, j, key, index) {
         const from = str(j.from, 60);
         const anonymous = j.signed === false || !from || /admirer|anonymous|unsigned|unknown/i.test(from);
         s.letters.push({ id: 'ltr' + hash32(text + '|' + from) + '_' + at, from: anonymous ? '' : from, anonymous, text, seal: str(j.seal, 20), scent: str(j.scent, 60), index: at, key });
+        return;
+    }
+    if (kind === 'gossip') {
+        const t = str(j.text, 300);
+        if (!t) return;
+        s.gossip.push({ id: key, text: t, about: str(j.about, 80), source: str(j.from || j.source, 80), heat: Math.max(1, Math.min(3, Math.trunc(Number(j.heat)) || 2)), index: at, story: true, at: Date.parse(chatMessages()[index]?.send_date || '') || index });
         return;
     }
     if (kind === 'housechat') {
@@ -605,6 +612,77 @@ Return JSON only: {"replies":[{"from":"Housemate name","text":"message"}]}`;
     return n;
 }
 
+// ---------- house gossip ----------
+/** All gossip: overheard in the story plus what the phone's gossip mill brought in, newest first. */
+export function gossipList(s = hogState()) {
+    const store = hogStore();
+    return s.gossip.concat(store.gossip).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+export async function generateGossip() {
+    const store = hogStore();
+    const s = hogState();
+    const me = storyName();
+    const house = s.house;
+    if (!house) throw new Error('Pick your house first.');
+    const members = houseMembers(s);
+    const known = gossipList(s).slice(0, 12).map((g) => '- ' + g.text).join('\n');
+    const prompt = `You are the ${house} common-room gossip mill on a magical-school phone in an ongoing roleplay. ${me} is a ${house} student.
+Known housemates: ${members.length ? members.join(', ') : 'use characters from the story, or invent plausible ' + house + ' students'}.
+Write 3-4 fresh rumours going around ${house} right now: who fancies whom, who was seen sneaking out, feuds, exam scandals, Quidditch drama, secrets about professors. Base them on the story where you can; some can be wrong or exaggerated, like real gossip. Never reveal private scenes nobody could know about. Never invent facts about ${me}'s own choices, but people may gossip about ${me}.
+
+RECENT STORY:
+${recentStory() || '(the story has just started)'}
+${known ? '\nALREADY GOING AROUND (do not repeat):\n' + known : ''}
+
+Return JSON only: {"rumours":[{"text":"the rumour, one or two sentences","about":"who it is about","source":"who is spreading it, or 'anonymous'","heat":1}]} where heat is 1 (mild) to 3 (scandalous).`;
+    const raw = await generateRaw({ prompt, responseLength: 700 });
+    const obj = parseJsonObject(raw);
+    const list = Array.isArray(obj?.rumours) ? obj.rumours : Array.isArray(obj?.rumors) ? obj.rumors : [];
+    let n = 0;
+    for (const r of list.slice(0, 5)) {
+        const text = str(r?.text, 300);
+        if (!text) continue;
+        store.gossip.push({ id: 'gs' + Date.now().toString(36) + n, text, about: str(r?.about, 80), source: str(r?.source, 80), heat: Math.max(1, Math.min(3, Math.trunc(Number(r?.heat)) || 2)), at: Date.now() + n, chatLength: chatMessages().length });
+        n++;
+    }
+    if (store.gossip.length > 60) store.gossip.splice(0, store.gossip.length - 60);
+    saveMeta();
+    if (!n) throw new Error('The common room is quiet. Try again.');
+    return n;
+}
+export function deleteGossip(id) {
+    const store = hogStore();
+    const i = store.gossip.findIndex((g) => g.id === id);
+    if (i >= 0) { store.gossip.splice(i, 1); saveMeta(); }
+}
+
+/** House statistics for the player's house, from points, tournaments and chat. */
+export function houseStats(s = hogState()) {
+    const house = s.house;
+    const rows = standings(s);
+    const rank = rows.findIndex((r) => r.house === house) + 1;
+    const log = s.pointLog.filter((p) => p.house === house);
+    const me = norm(storyName());
+    const earners = new Map();
+    for (const p of log) if (p.student) earners.set(p.student, (earners.get(p.student) || 0) + p.amount);
+    const finished = [...s.events.values()].filter((e) => e.status === 'finished' && e.scores[house] !== undefined);
+    const wins = finished.filter((e) => (e.winner ? e.winner === house : Math.max(...Object.values(e.scores)) === e.scores[house])).length;
+    const best = log.reduce((m, p) => (!m || p.amount > m.amount ? p : m), null);
+    const worst = log.reduce((m, p) => (!m || p.amount < m.amount ? p : m), null);
+    return {
+        rank, total: s.points[house] || 0,
+        gap: rank > 1 ? rows[0].points - (s.points[house] || 0) : (rows[1] ? (s.points[house] || 0) - rows[1].points : 0),
+        gained: log.filter((p) => p.amount > 0).reduce((n, p) => n + p.amount, 0),
+        lost: log.filter((p) => p.amount < 0).reduce((n, p) => n - p.amount, 0),
+        mine: log.filter((p) => norm(p.student) === me).reduce((n, p) => n + p.amount, 0),
+        best: best && best.amount > 0 ? best : null, worst: worst && worst.amount < 0 ? worst : null,
+        earners: [...earners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+        played: finished.length, wins,
+        housemates: houseMembers(s).length,
+        messages: s.chat.length,
+    };
+}
+
 // ---------- notifications for new story events ----------
 /** Announce tags the player hasn't seen yet. Returns toast lines. */
 export function hogwartsSync({ silent = false } = {}) {
@@ -636,6 +714,8 @@ export function hogwartsSync({ silent = false } = {}) {
             out.push({ text: `${str(j.event, 60)} · ${str(j.winner) ? str(j.winner, 30) + ' wins!' : 'scores updated'}`, icon: 'fa-trophy', app: 'house' });
         } else if (kind === 'invite' && isPhoneAppInstalled('invites')) {
             out.push({ text: `Invitation from ${str(j.from, 40)}: ${str(j.event || j.what, 60)}`, icon: 'fa-envelope-open-text', app: 'invites' });
+        } else if (kind === 'gossip' && isPhoneAppInstalled('house')) {
+            out.push({ text: `Gossip · ${str(j.text, 70)}`, icon: 'fa-comment-dots', app: 'house' });
         } else if (kind === 'housechat' && isPhoneAppInstalled('house')) {
             out.push({ text: `${s.house || 'House'} chat · ${str(j.from, 30)}: ${str(j.text, 60)}`, icon: 'fa-comments', app: 'house' });
         } else if (kind === 'sorted' && isPhoneAppInstalled('house')) {
@@ -688,6 +768,9 @@ export function hogwartsInjectBlock() {
         parts.push(`${me}’s house: ${s.house || 'not sorted yet'}. House points: ${st}.`);
         const live = [...s.events.values()].filter((e) => e.status !== 'finished').slice(-3);
         if (live.length) parts.push('Ongoing competitions: ' + live.map((e) => `${e.name} (${Object.entries(e.scores).map(([k, v]) => `${k} ${v}`).join(', ') || 'no score yet'})`).join('; ') + '.');
+        parts.push('HOUSE GOSSIP: when a rumour starts or spreads among students in the scene: <!--tel:gossip:{"text":"the rumour","about":"who it is about","from":"who is spreading it","heat":1-3}-->. Rumours can be wrong.');
+        const rumours = gossipList(s).slice(0, 4);
+        if (rumours.length) parts.push('Rumours going around ' + (s.house || 'the school') + ' (students may bring them up; they may be untrue): ' + rumours.map((g) => g.text).join(' | '));
         const recent = s.chat.slice(-6);
         if (recent.length) parts.push('Recent house chat (characters may refer to it):\n' + recent.map((c) => `- ${c.mine ? me : c.from}: ${c.text}`).join('\n'));
     }

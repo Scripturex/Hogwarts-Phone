@@ -166,6 +166,11 @@ export function getSettings() {
         const dock = s.homeLayout?.dock;
     }
     // Browser and Tinder (now Amortentia) stay after all: undo the first trim for those two.
+    // Hogwarts dock: House, Daily Prophet, Gringotts and Report Card (the apps they replace go back on the grid).
+    if (!s.hogwartsDock1) {
+        s.hogwartsDock1 = true;
+        if (s.homeLayout && typeof s.homeLayout === 'object') s.homeLayout.dock = ['house', 'tw', 'bank', 'report'];
+    }
     if (!s.hogwartsAppsTrim2) {
         s.hogwartsAppsTrim2 = true;
         if (s.removedPhoneApps && typeof s.removedPhoneApps === 'object') { delete s.removedPhoneApps.browser; delete s.removedPhoneApps.tinder; }

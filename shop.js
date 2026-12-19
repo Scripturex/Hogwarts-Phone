@@ -3,7 +3,7 @@ import { getMeta, saveMeta, getRpDateTime, rpTimeTagged, resolveContactKey, cont
 import { generateShopContent, logSocialToChat, getUserName } from './social.js';
 import { addTransaction, getBank, fmtMoney, roundMoney } from './bank.js';
 import { lang } from './i18n.js';
-import { wizarding, DIAGON_CATS } from './wizarding.js';
+import { wizarding, DIAGON_CATS, KNOCKTURN_CAT } from './wizarding.js';
 import { paymentPayer } from './bank-protocol.js';
 import { shopOrderSnapshot } from './shop-context.js';
 
@@ -50,7 +50,7 @@ export function delCustomCat(id) {
 export const shopCats = () => wizarding() ? DIAGON_CATS : SHOP_CATS;
 
 export function catById(id) {
-    return SHOP_CATS.find(c => c.id === id) || DIAGON_CATS.find(c => c.id === id) || getCustomCats().find(c => c.id === id) || getShop().searchQueries.find(c=>c.id===id) || null;
+    return SHOP_CATS.find(c => c.id === id) || DIAGON_CATS.find(c => c.id === id) || (KNOCKTURN_CAT.id === id ? KNOCKTURN_CAT : null) || getCustomCats().find(c => c.id === id) || getShop().searchQueries.find(c=>c.id===id) || null;
 }
 
 export function getShop() {

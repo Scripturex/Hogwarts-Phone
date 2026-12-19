@@ -1,4 +1,5 @@
 import { wizarding, vaultNumber } from './wizarding.js';
+import { vaultItems, addVaultItem, removeVaultItem } from './hogwarts-world.js';
 import {
     getBank, fmtMoney, roundMoney, addTransaction, deleteTransaction, incomeExpenseTotals,
     getBankReminders, monthlyObligations, monthlyLoanPayment, spendingByCategory,
@@ -50,6 +51,7 @@ function mainHtml() {
             <nav class="gp-wallet-quick" aria-label="Операции со счётом">
                 ${button('Plus','Пополнить','income')}${button('ArrowUpRight','Оплатить','spend')}${button('ArrowRightLeft','Перевести','transfer')}${button('CalendarDays','Платежи','bills')}
             </nav>
+            ${wiz ? vaultHtml() : ''}
             ${due.length ? `<button type="button" class="gp-wallet-due" data-wallet="bills"><span class="gp-wallet-operation-icon">${icon('CalendarDays')}</span><span><b>К оплате · ${due.length}</b><small>${esc(due.slice(0,2).map(r=>r.name).join(', '))}</small></span><strong>${esc(fmtMoney(due.reduce((sum,r)=>sum+r.amount,0)))}</strong>${icon('ChevronRight')}</button>` : ''}
             <div class="gp-wallet-section-title"><h3>Планы и возможности</h3></div>
             <div class="gp-wallet-products">
@@ -62,6 +64,17 @@ function mainHtml() {
             <div class="gp-wallet-section-title"><h3>История</h3>${b.transactions.length > 8 ? `<button type="button" data-wallet="all">${s.all ? 'Свернуть' : 'Все'}</button>` : ''}</div>
             <section class="gp-wallet-operations">${b.transactions.slice(0,s.all ? 200 : 8).map(amountRow).join('') || empty('Здесь появятся покупки и переводы')}${Number.isFinite(b.openingBalance) ? `<div class="gp-wallet-opening"><span>Начальный остаток</span><b>${esc(fmtMoney(b.openingBalance))}</b></div>` : ''}</section>
         </div>`;
+}
+
+// Gringotts: what is kept in the vault (from the story, or put there by the player).
+function vaultHtml() {
+    let items = [];
+    try { items = vaultItems(); } catch (e) { console.warn('[Gringotts] vault', e); }
+    return `<div class="gp-wallet-section-title"><h3><i class="fa-solid fa-key" aria-hidden="true"></i> Items in vault</h3></div>
+        <section class="gp-wallet-vault">
+            ${items.length ? items.map(x => `<div class="gp-wallet-vault-item"><span class="gp-wallet-vault-icon"><i class="fa-solid ${x.source === 'you' ? 'fa-box' : 'fa-gem'}" aria-hidden="true"></i></span><span class="gp-wallet-operation-copy"><b>${esc(x.name)}${x.qty > 1 ? ` ×${x.qty}` : ''}</b><small>${esc(x.note || (x.source === 'you' ? 'Stored by you' : 'From the story'))}</small></span><button type="button" class="gp-wallet-vault-take" data-vault-del="${esc(x.id)}" aria-label="Take ${esc(x.name)} out of the vault">Take out</button></div>`).join('') : '<p class="gp-wallet-vault-empty">Your vault holds only gold for now. Heirlooms, treasures and anything you store here will show up in this list.</p>'}
+            <form class="gp-wallet-vault-add" data-vault-add><input name="vaultItem" maxlength="80" placeholder="Put something in the vault…" autocomplete="off"><button type="submit" aria-label="Store in vault"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></form>
+        </section>`;
 }
 
 function txHtml() {
@@ -210,6 +223,8 @@ export function renderBankApp(host, api) {
     const s = state(), b = getBank();
     const navigate = view => api.navigate(view);
     host.querySelector('.gp-wallet').onclick = event => {
+        const takeOut = event.target.closest('[data-vault-del]');
+        if (takeOut) { removeVaultItem(takeOut.dataset.vaultDel); api.updateInjection(); api.render(); api.toast('Taken out of the vault', 'fa-key'); return; }
         const action = event.target.closest('[data-wallet]')?.dataset.wallet;
         if (action === 'home') navigate('home');
         if (action === 'bank') navigate('bank');
@@ -235,6 +250,14 @@ export function renderBankApp(host, api) {
         if (payBill && payRecurring(payBill.dataset.walletPayBill)) {api.updateInjection();api.render();api.toast('Платёж оплачен','fa-check');}
         const delBill = event.target.closest('[data-wallet-del-bill]');
         if (delBill) confirmSheet(host,api,'Удалить платёж?','Проведённые оплаты останутся в истории.',()=>{delRecurring(delBill.dataset.walletDelBill);api.updateInjection();api.render();});
+    };
+    const vaultForm = host.querySelector('[data-vault-add]');
+    if (vaultForm) vaultForm.onsubmit = event => {
+        event.preventDefault();
+        const name = vaultForm.elements.vaultItem.value.trim();
+        if (!name) return;
+        addVaultItem(name);
+        api.updateInjection(); api.render(); api.toast(`Stored in your vault: ${name}`, 'fa-key');
     };
     const form = host.querySelector('[data-wallet-form=tx]');
     if (form) {

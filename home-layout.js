@@ -30,14 +30,15 @@ export function disposePhoneHome(screen){if(screen){screen.querySelectorAll('.gp
 function save(){saveSettingsDebounced();}
 function layout(templates){
     const settings=getSettings();let changed=false;
-    if(!settings.homeLayout||typeof settings.homeLayout!=='object'){settings.homeLayout={version:1,entries:[],dock:['list','phone','browser','maps'],widgets:[]};changed=true;}
-    const h=settings.homeLayout;h.entries=Array.isArray(h.entries)?h.entries:[];h.widgets=Array.isArray(h.widgets)?h.widgets:[];h.dock=Array.isArray(h.dock)?h.dock.slice(0,4):['list','phone','browser','maps'];
+    if(!settings.homeLayout||typeof settings.homeLayout!=='object'){settings.homeLayout={version:1,entries:[],dock:['house','tw','bank','report'],widgets:[]};changed=true;}
+    const h=settings.homeLayout;h.entries=Array.isArray(h.entries)?h.entries:[];h.widgets=Array.isArray(h.widgets)?h.widgets:[];h.dock=Array.isArray(h.dock)?h.dock.slice(0,4):['house','tw','bank','report'];
     const before=JSON.stringify([h.entries,h.dock,h.widgets]);
     while(h.dock.length<4)h.dock.push(null);
-    const used=new Set();h.dock=h.dock.map(app=>{if(!known.has(app)||used.has(app))return null;used.add(app);return app;});
+    const isKnown=app=>known.has(app)||templates.has(app);
+    const used=new Set();h.dock=h.dock.map(app=>{if(!isKnown(app)||used.has(app))return null;used.add(app);return app;});
     h.entries=h.entries.filter(e=>{
-        if(e?.type==='folder'&&Array.isArray(e.apps)){e.apps=e.apps.filter(app=>{if(!known.has(app)||used.has(app))return false;used.add(app);return true;});return e.apps.length>0;}
-        if(e?.type==='app'&&known.has(e.app)&&!used.has(e.app)){used.add(e.app);return true;}return false;
+        if(e?.type==='folder'&&Array.isArray(e.apps)){e.apps=e.apps.filter(app=>{if(!isKnown(app)||used.has(app))return false;used.add(app);return true;});return e.apps.length>0;}
+        if(e?.type==='app'&&isKnown(e.app)&&!used.has(e.app)){used.add(e.app);return true;}return false;
     });
     for(const app of templates.keys())if(!used.has(app)){h.entries.push({id:'app:'+app,type:'app',app});used.add(app);changed=true;}
     h.widgets=h.widgets.filter(w=>w&&['image','note','messages','calendar'].includes(w.type)).slice(0,8);

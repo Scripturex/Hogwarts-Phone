@@ -1,11 +1,12 @@
-// Screens for Wand, Patronus & Animagus, Greenhouse, Divination, Magical Creatures, Chocolate Frog Cards,
+// Screens for Wand, Patronus, Greenhouse, Divination, Magical Creatures, Chocolate Frog Cards,
 // Quidditch and Ministry Alerts (data in hogwarts-world.js).
 import {
-    WORLD_APPS, worldState, worldStore, WAND_CORES, saveWand, PATRONUS_STAGES, ANIMAGUS_STAGES, saveMemory,
+    WORLD_APPS, worldState, worldStore, WAND_CORES, saveWand, PATRONUS_STAGES, saveMemory,
     PLANT_STAGES, CARE_ACTIONS, careForPlant, DIVINATION_METHODS, readFortune, markFulfilled, DANGER, PET_ACTIONS, careForPet,
-    FROG_CARDS, frogsLeft, openFrog, ownedCards, POSITIONS, saveTeam, league, markRead,
-} from './hogwarts-world.js';
+    FROG_CARDS, frogsLeft, openFrog, ownedCards, rarityOf, cardMarket, buyCard, sellCard, sellPrice, marketScale, POSITIONS, saveTeam, league, markRead,
+WAND_OPTIONS, } from './hogwarts-world.js';
 import { hogState, spellList, HOUSE_STYLE } from './hogwarts.js';
+import { getBank, addTransaction, fmtMoney } from './bank.js';
 import { esc, ic, header, tabs, keepScroll, crest } from './hogwarts-ui.js';
 
 export { WORLD_APPS };
@@ -31,7 +32,7 @@ function renderWand(screen, api) {
         const v = worldStore().wand;
         body = `<form class="gp-hog-plan" data-hog-wand>
             ${!known && !ui.editWand ? '<div class="gp-hog-sort"><span class="gp-hog-crest gp-hog-crest-lg gp-hog-crest-none">' + ic('fa-wand-sparkles') + '</span><h3>No wand on record</h3><p>When your character gets their wand in the story, its details appear here. Or write them in yourself.</p></div>' : ''}
-            ${[['wood', 'Wood', 'Holly, vine, willow…'], ['core', 'Core', 'Phoenix feather, dragon heartstring, unicorn hair…'], ['length', 'Length', '11 inches'], ['flexibility', 'Flexibility', 'Supple, rigid, swishy…'], ['maker', 'Wandmaker', 'Who made it']].map(([f, l, ph]) => `<label class="gp-hog-field"><span>${l}</span><input name="${f}" maxlength="80" placeholder="${ph}" value="${esc(v[f] || '')}"></label>`).join('')}
+            ${[['wood', 'Wood'], ['core', 'Core'], ['length', 'Length'], ['flexibility', 'Flexibility'], ['maker', 'Wandmaker']].map(([f, l]) => { const cur = v[f] || wd[f] || ''; const opts = WAND_OPTIONS[f].includes(cur) || !cur ? WAND_OPTIONS[f] : [cur, ...WAND_OPTIONS[f]]; return `<label class="gp-hog-field"><span>${l}</span><select name="${f}"><option value="">Choose…</option>${opts.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`; }).join('')}
             <button type="submit" class="gp-hog-big">${ic('fa-check')} Save wand</button>
             ${ui.editWand ? '<button type="button" class="gp-hog-link" data-hog-wand-cancel>Cancel</button>' : ''}
         </form>`;
@@ -61,7 +62,7 @@ function renderWand(screen, api) {
     };
 }
 
-// ---------- Patronus & Animagus ----------
+// ---------- Patronus ----------
 function steps(list, current) {
     const at = list.indexOf(current);
     return `<div class="gp-hog-steps">${list.map((x, i) => `<span class="${i <= at ? 'gp-hog-step-done' : ''}${i === at ? ' gp-hog-step-now' : ''}"><i></i><small>${esc(cap(x))}</small></span>`).join('')}</div>`;
@@ -70,7 +71,6 @@ function renderPatronus(screen, api) {
     const w = worldState();
     const st = worldStore();
     const p = w.patronus;
-    const a = w.animagus;
     keepScroll(screen, `<div class="gp-hog gp-hog-patronus">
         ${header('Patronus')}
         <div class="gp-hog-scroll">
@@ -81,9 +81,6 @@ function renderPatronus(screen, api) {
                 <button type="submit" class="gp-hog-link">${ic('fa-floppy-disk')} Keep this memory</button>
             </form>
             ${p.memories.length ? `<div class="gp-hog-section">Memories tried</div><ul class="gp-hog-notes">${p.memories.slice(-5).map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
-            <div class="gp-hog-section">${ic('fa-cat')} Animagus</div>
-            ${a.stage ? `<div class="gp-hog-card"><b>${a.form ? esc(cap(a.form)) : 'Animal not yet known'}</b>${steps(ANIMAGUS_STAGES, a.stage)}${a.notes.length ? `<ul class="gp-hog-notes">${a.notes.slice(-4).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>`
-            : '<div class="gp-hog-muted gp-hog-pad">Not training. Becoming an Animagus takes months: a mandrake leaf kept in the mouth for a month, a potion, and a lightning storm. If your character starts, it shows here.</div>'}
         </div>
     </div>`);
     const f = screen.querySelector('[data-hog-memory]');
@@ -188,37 +185,70 @@ function renderCreatures(screen, api) {
 }
 
 // ---------- Chocolate Frog Cards ----------
+const RARITY_ICON = { Common: 'fa-hat-wizard', Uncommon: 'fa-leaf', Rare: 'fa-star', Epic: 'fa-gem', Legendary: 'fa-crown' };
+function frogCardHtml(c, count = 1, extra = '') {
+    const r = c.rarity.toLowerCase();
+    if (!count) return `<div class="gp-hog-frogcard gp-hog-missing gp-hog-r-${r}"><div class="gp-hog-portrait">?</div><b>???</b><small>${esc(c.rarity)}</small></div>`;
+    return `<div class="gp-hog-frogcard gp-hog-r-${r}"><span class="gp-hog-rarity">${esc(c.rarity)}</span><div class="gp-hog-portrait">${ic(RARITY_ICON[c.rarity] || 'fa-star')}</div><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${count > 1 ? `<span class="gp-hog-count-badge">×${count}</span>` : ''}${extra}</div>`;
+}
 function renderFrogs(screen, api) {
     const w = worldState();
     const owned = ownedCards(w);
     const left = frogsLeft(w);
     const r = ui.frogResult;
-    const extra = Object.keys(owned).filter((n) => !FROG_CARDS.some((c) => c.name === n));
-    const got = FROG_CARDS.filter((c) => owned[c.name]).length;
-    const cardHtml = (c) => {
-        const n = owned[c.name] || 0;
-        return n ? `<div class="gp-hog-frogcard gp-hog-${c.rarity.toLowerCase()}"><div class="gp-hog-portrait">${ic(c.rarity === 'Legendary' ? 'fa-crown' : c.rarity === 'Rare' ? 'fa-star' : 'fa-hat-wizard')}</div><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${n > 1 ? `<span class="gp-hog-dupes">×${n}</span>` : ''}</div>`
-            : `<div class="gp-hog-frogcard gp-hog-missing"><div class="gp-hog-portrait">?</div><b>???</b><small>${esc(c.rarity)}</small></div>`;
-    };
-    keepScroll(screen, `<div class="gp-hog gp-hog-frogs">
-        ${header('Frog Cards', `<span class="gp-hog-count">${got}/${FROG_CARDS.length}</span>`)}
-        <div class="gp-hog-scroll">
-            <div class="gp-hog-card gp-hog-frogbox">
+    const tab = ui.frogTab || 'collection';
+    const got = FROG_CARDS.filter((c) => owned[c.name] > 0).length;
+    const bank = getBank();
+    const scale = marketScale(bank.currency);
+    let body;
+    if (tab === 'market') {
+        const m = cardMarket();
+        const spares = FROG_CARDS.filter((c) => owned[c.name] > 1);
+        body = `<div class="gp-hog-card gp-hog-market-head">${ic('fa-store')}<span class="gp-hog-row-main"><b>Collectors’ Market</b><small>Rare cards for serious collectors. New stock in ${m.restockIn} message${m.restockIn === 1 ? '' : 's'}.</small></span><span class="gp-hog-vault">${ic('fa-building-columns')} ${esc(fmtMoney(bank.balance))}</span></div>
+            <div class="gp-hog-frog-grid">${m.offers.map((c) => frogCardHtml(c, 1, `<button type="button" class="gp-hog-buy" data-hog-buy="${esc(c.name)}" ${c.soldOut ? 'disabled' : ''}>${c.soldOut ? 'Sold' : esc(fmtMoney(c.price * scale))}</button>`)).join('')}</div>
+            <div class="gp-hog-section">Sell your spares</div>
+            ${spares.length ? spares.map((c) => `<div class="gp-hog-row gp-hog-r-${c.rarity.toLowerCase()}-row"><span class="gp-hog-sigil">${ic(RARITY_ICON[c.rarity])}</span><span class="gp-hog-row-main"><b>${esc(c.name)} ×${owned[c.name]}</b><small>${esc(c.rarity)}</small></span><button type="button" class="gp-hog-link" data-hog-sell="${esc(c.name)}">Sell for ${esc(fmtMoney(sellPrice(c) * scale))}</button></div>`).join('') : '<div class="gp-hog-muted gp-hog-pad">Doubles you collect can be sold here.</div>'}`;
+    } else {
+        const extra = w.storyCards.filter((c) => !FROG_CARDS.some((f) => f.name.toLowerCase() === c.name.toLowerCase())).map((c) => c.name);
+        const order = (c) => -['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].indexOf(c.rarity);
+        body = `<div class="gp-hog-card gp-hog-frogbox">
                 <div class="gp-hog-frog-pack" aria-hidden="true">${ic('fa-frog')}</div>
-                <div class="gp-hog-row-main"><b>${left} Chocolate Frog${left === 1 ? '' : 's'}</b><small>${left ? 'Each has a famous witch or wizard card inside. Careful, they jump!' : 'Get more in the story (or at a sweet shop).'}</small></div>
+                <div class="gp-hog-row-main"><b>${left} Chocolate Frog${left === 1 ? '' : 's'}</b><small>${left ? 'Each has a famous witch or wizard card inside. Careful, they jump!' : 'Buy Chocolate Frogs in the story (the train trolley, the sweet shop in Hogsmeade) and they show up here to open.'}</small></div>
                 <button type="button" class="gp-hog-accept" data-hog-frog ${left ? '' : 'disabled'}>Open</button>
             </div>
             ${r ? (r.escaped ? `<div class="gp-hog-card gp-hog-frog-result">${ic('fa-frog')} The frog leapt out of the window before you could grab the card!</div>`
-                : `<div class="gp-hog-card gp-hog-frog-result">${r.isNew ? '<b class="gp-hog-new">New card!</b>' : '<b>Another one…</b>'}${cardHtml(r.card)}</div>`) : ''}
-            <div class="gp-hog-section">Collection</div>
-            <div class="gp-hog-frog-grid">${FROG_CARDS.map(cardHtml).join('')}${extra.map((n) => `<div class="gp-hog-frogcard gp-hog-rare"><div class="gp-hog-portrait">${ic('fa-star')}</div><b>${esc(n)}</b><small>From the story</small></div>`).join('')}</div>
-        </div>
+                : `<div class="gp-hog-card gp-hog-frog-result gp-hog-reveal-${r.card.rarity.toLowerCase()}">${r.isNew ? '<b class="gp-hog-new">New card!</b>' : '<b>Another one…</b>'}${frogCardHtml(r.card)}</div>`) : ''}
+            <div class="gp-hog-rarity-key">${['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].map((x) => `<span class="gp-hog-r-${x.toLowerCase()}"><i></i>${x}</span>`).join('')}</div>
+            <div class="gp-hog-frog-grid">${FROG_CARDS.slice().sort((a, b) => order(a) - order(b)).map((c) => frogCardHtml(c, owned[c.name] || 0)).join('')}${extra.map((n) => frogCardHtml({ name: n, rarity: rarityOf(n, w.storyCards.find((c) => c.name === n)?.rarity), text: 'From the story' }, owned[n] || 1)).join('')}</div>`;
+    }
+    keepScroll(screen, `<div class="gp-hog gp-hog-frogs">
+        ${header('Frog Cards', `<span class="gp-hog-count">${got}/${FROG_CARDS.length}</span>`)}
+        ${tabs([['collection', 'Collection'], ['market', 'Market']], tab, 'hog-ftab')}
+        <div class="gp-hog-scroll">${body}</div>
     </div>`);
+    screen.querySelectorAll('[data-hog-ftab]').forEach((b) => b.onclick = () => { ui.frogTab = b.dataset.hogFtab; ui.frogResult = null; api.render(); });
     screen.querySelector('[data-hog-frog]')?.addEventListener('click', () => {
         ui.frogResult = openFrog(w);
-        if (ui.frogResult && !ui.frogResult.escaped) api.toast(`${ui.frogResult.card.name}${ui.frogResult.isNew ? ' (new!)' : ''}`, 'fa-frog');
+        if (ui.frogResult && !ui.frogResult.escaped) api.toast(`${ui.frogResult.card.name} · ${ui.frogResult.card.rarity}${ui.frogResult.isNew ? ' (new!)' : ''}`, 'fa-frog');
         api.changed();
-        screen.querySelector('.gp-hog-scroll')?.scrollTo({ top: 0 });
+    });
+    screen.querySelectorAll('[data-hog-buy]').forEach((b) => b.onclick = () => {
+        const card = FROG_CARDS.find((c) => c.name === b.dataset.hogBuy);
+        if (!card) return;
+        const price = card.price * scale;
+        if (getBank().balance < price) { api.toast(`Not enough in your vault for ${card.name}`, 'fa-circle-exclamation'); return; }
+        addTransaction({ amount: -price, label: `Frog card: ${card.name}`, category: 'покупки', appPurchase: true });
+        buyCard(card.name);
+        api.toast(`Bought ${card.name} (${card.rarity})`, 'fa-frog');
+        api.changed();
+    });
+    screen.querySelectorAll('[data-hog-sell]').forEach((b) => b.onclick = () => {
+        const card = FROG_CARDS.find((c) => c.name === b.dataset.hogSell);
+        if (!card || !(ownedCards(worldState())[card.name] > 1)) return;
+        addTransaction({ amount: sellPrice(card) * scale, label: `Sold frog card: ${card.name}`, category: 'другое' });
+        sellCard(card.name);
+        api.toast(`Sold a spare ${card.name}`, 'fa-coins');
+        api.changed();
     });
     screen.querySelector('[data-hog-home]')?.addEventListener('click', () => { ui.frogResult = null; });
 }

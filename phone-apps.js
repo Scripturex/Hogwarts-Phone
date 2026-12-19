@@ -12,6 +12,7 @@ export const PHONE_APPS = [
     ['of','OnlyFans','OnlyFans','fa-heart','#53b5d1','Публикации и подписчики','Posts and subscribers'],
     ['bank','Банк','Bank','fa-wallet','#70a2cd','Счета, переводы и обязательства','Accounts, transfers and payments'],
     ['shop','Магазин','Shop','fa-bag-shopping','#ce9aab','Покупки и доставка','Shopping and delivery'],
+    ['knockturn','Лютный переулок','Knockturn Alley','fa-skull','#2f3a30','Тёмные лавки','Shady shops: cursed objects and restricted ingredients'],
     ['casino','Казино','Casino','fa-dice','#b78bcd','Игры и ставки','Games and bets'],
     ['browser','Браузер','Browser','fa-compass','#5eabe0','Поиск, новости и сайты','Search, news and websites'],
     ['maps','Карты','Maps','fa-map-location-dot','#78b991','Места и маршруты','Places and routes'],
@@ -30,7 +31,7 @@ export const PHONE_APPS = [
     ['dances','Балы','Dances','fa-champagne-glasses','#8a3a6a','Балы, пары и наряды','Balls, dates and outfits'],
     ['letters','Любовные письма','Love Letters','fa-heart','#a3201f','Письма и тайные поклонники','Letters and secret admirers'],
     ['wand','Палочка','Wand','fa-wand-sparkles','#7a5a2a','Твоя палочка и её история','Your wand and its history'],
-    ['patronus','Патронус','Patronus','fa-paw','#4a7aa8','Патронус и анимагия','Patronus and Animagus training'],
+    ['patronus','Патронус','Patronus','fa-paw','#4a7aa8','Патронус','Your Patronus and happiest memory'],
     ['greenhouse','Теплица','Greenhouse','fa-seedling','#3a7a3a','Растения и уход','Your plants and their care'],
     ['divination','Прорицания','Divination','fa-eye','#5a3a7a','Гадания и пророчества','Fortunes and prophecies'],
     ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
@@ -57,6 +58,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs',hogsmeade:'hogsmeade',dance:'dances',letter:'letters',wand:'wand',patronus:'patronus',animagus:'patronus',plant:'greenhouse',prophecy:'divination',creature:'creatures',frog:'frogcards',frogcard:'frogcards',quidditch:'quidditch',ministry:'ministry'})[kind.toLowerCase()]||null;
+        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs',hogsmeade:'hogsmeade',dance:'dances',letter:'letters',wand:'wand',patronus:'patronus',animagus:'patronus',plant:'greenhouse',prophecy:'divination',creature:'creatures',frog:'frogcards',frogcard:'frogcards',quidditch:'quidditch',ministry:'ministry',vault:'bank',gossip:'house'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}

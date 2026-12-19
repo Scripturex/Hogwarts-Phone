@@ -56,7 +56,11 @@
     border-color: #1f2a26 !important;
     box-shadow: 0 0 0 1.5px #c9d2ce, 0 6px 14px rgba(0,0,0,.55), inset 0 -4px 8px rgba(20, 40, 30, .5), inset 0 3px 5px rgba(255,255,255,.6) !important;
 }
-#gp-phone.gp-skin-slytherin .gp-app-name { color: #e4ebe7; }
+#gp-phone.gp-skin-slytherin .gp-app-name { color: #f4fbf7; }
+#gp-phone.gp-skin-slytherin { --gp-name-glow: 120, 230, 170; }
+#gp-phone.gp-skin-gryffindor { --gp-name-glow: 255, 190, 90; }
+#gp-phone.gp-skin-ravenclaw { --gp-name-glow: 140, 180, 255; }
+#gp-phone.gp-skin-hufflepuff { --gp-name-glow: 255, 215, 80; }
 
 /* House-coloured coins for the other three */
 #gp-phone.gp-skin-gryffindor .gp-app-icon { color: #4a0d0d !important; }
@@ -73,8 +77,6 @@
         radial-gradient(circle at 32% 26%, #fff8cf, #f3d15a 28%, #c39a24 62%, #6e5208) !important;
 }
 
-/* App names stay readable on a busy picture */
-#gp-phone.gp-skin-house .gp-app-name { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.85); }
 
 /* Slytherin: silver dock and buttons */
 #gp-phone.gp-skin-slytherin .gp-home-dock {

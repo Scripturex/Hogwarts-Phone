@@ -1,5 +1,5 @@
 // Wizarding world: Messages becomes Owl Post, the bank Gringotts (money in Galleons), the shop Diagon Alley,
-// Twitter the Daily Prophet, Instagram Moving Pictures and Tinder Amortentia. One switch in Settings turns it on or off; the apps' data and tags stay the same.
+// Twitter the Daily Prophet, Instagram Wizardgram and Tinder Amortentia. One switch in Settings turns it on or off; the apps' data and tags stay the same.
 import { getSettings } from './state.js';
 import { PHONE_APPS } from './phone-apps.js';
 
@@ -9,8 +9,9 @@ export const WIZ_APPS = {
     list: { en: 'Owl Post', icon: 'fa-feather-pointed', descriptionEn: 'Letters by owl, groups and forwards' },
     bank: { en: 'Gringotts', icon: 'fa-building-columns', descriptionEn: 'Your vault: Galleons, payments and debts' },
     tw: { en: 'Daily Prophet', icon: 'fa-newspaper', descriptionEn: 'Wizarding news, gossip columns and posts' },
-    ig: { en: 'Moving Pictures', icon: 'fa-camera-retro', descriptionEn: 'Photos that move, stories and Direct' },
+    ig: { en: 'Wizardgram', icon: 'fa-camera-retro', descriptionEn: 'Photos that move, stories and Direct' },
     tinder: { en: 'Amortentia', icon: 'fa-heart-pulse', descriptionEn: 'Swipe on witches and wizards, matches and owls' },
+    knockturn: { en: 'Knockturn Alley', icon: 'fa-skull', descriptionEn: 'Shady shops: cursed objects and restricted ingredients' },
     shop: { en: 'Diagon Alley', icon: 'fa-hat-wizard', descriptionEn: 'Wands, robes, books and sweets, delivered by owl' },
 };
 const originals = {};
@@ -45,15 +46,17 @@ export const DIAGON_CATS = [
     { id: 'da_quidditch', name: 'Quidditch Supplies', fa: 'fa-broom', hint: 'Quidditch shop: racing brooms of different models, broom servicing kits, team robes, protective gear, Quidditch balls, team merchandise.' },
     { id: 'da_jokes', name: 'Joke Shop', fa: 'fa-wand-magic-sparkles', hint: 'Wizarding joke shop: pranks, fireworks, fake wands, love potions in pink bottles, skiving sweets, magical gadgets.' },
     { id: 'da_food', name: 'Inns & Food', fa: 'fa-mug-hot', hint: 'Wizarding pubs, inns and cafés: butterbeer, pumpkin juice, hot meals, cakes. A pub may also rent rooms per night.' },
-    { id: 'da_knockturn', name: 'Knockturn Alley', fa: 'fa-skull', hint: 'Shady shops down Knockturn Alley: cursed jewellery, dark artefacts, rare and restricted ingredients, second-hand oddities. Ominous descriptions.' },
 ];
+
+// Knockturn Alley is its own app on the phone (shady shops, same shop engine as Diagon Alley).
+export const KNOCKTURN_CAT = { id: 'da_knockturn', name: 'Knockturn Alley', fa: 'fa-skull', hint: 'Shady shops down Knockturn Alley: cursed jewellery, dark artefacts, rare and restricted ingredients, second-hand oddities. Ominous descriptions.' };
 
 // What the roleplay model is told so phone messages, money and orders fit the world.
 export function wizardingInjectLine() {
     if (!wizarding()) return '';
     return 'WIZARDING WORLD: on this phone Messages is called Owl Post (letters may be delivered by owl), the bank is Gringotts '
-        + '(money is in Galleons; 1 Galleon = 17 Sickles = 493 Knuts), the shop is Diagon Alley (orders arrive by owl), '
+        + '(money is in Galleons; 1 Galleon = 17 Sickles = 493 Knuts), the shop is Diagon Alley (orders arrive by owl) and its shady side street Knockturn Alley is a separate app, '
         + 'the dating app (Tinder) is Amortentia, where witches and wizards swipe on each other, '
-        + 'Twitter is the Daily Prophet feed (wizarding news, gossip columns and posts by witches and wizards) and Instagram is Moving Pictures (wizarding photos that move). '
+        + 'Twitter is the Daily Prophet feed (wizarding news, gossip columns and posts by witches and wizards) and Instagram is Wizardgram (a wizarding photo app where the pictures move). '
         + 'Keep phone texts, bank entries and orders in that world. The phone tags themselves stay exactly the same.';
 }

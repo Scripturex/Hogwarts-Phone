@@ -147,7 +147,12 @@
 #gp-phone.gp-skin-arcane .gp-app-frogcards { background: radial-gradient(circle at 50% 50%, #3a2414 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #fff0d0 !important; }
 #gp-phone.gp-skin-arcane .gp-app-quidditch { background: radial-gradient(circle at 50% 50%, #5a4210 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #fff0d0 !important; }
 #gp-phone.gp-skin-arcane .gp-app-ministry { background: radial-gradient(circle at 50% 50%, #1f1f2a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #fff0d0 !important; }
-#gp-phone.gp-skin-arcane .gp-app-name { font-family: 'GP Cinzel', Georgia, serif; font-size: 9.5px; letter-spacing: .05em; color: #ecd9a8; text-shadow: 0 1px 3px #000; }
+/* App names glow like lit lettering, with a dark edge so they read on any background */
+#gp-phone.gp-skin-arcane { --gp-name-glow: 255, 204, 110; }
+#gp-phone.gp-skin-arcane .gp-app-name {
+    font-family: 'GP Cinzel', Georgia, serif; font-size: 10px; font-weight: 700; letter-spacing: .05em; color: #fff3d0;
+    text-shadow: 0 0 1px #000, 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, .9), 0 0 6px rgba(var(--gp-name-glow), .95), 0 0 14px rgba(var(--gp-name-glow), .7);
+}
 #gp-phone.gp-skin-arcane .gp-app-badge { background: radial-gradient(circle at 35% 30%, #ff8a8a, #b3202b 60%, #6b0d14); color: #ffeccc; border: 1px solid #f1d48a; font-family: 'GP Cinzel', serif; box-shadow: 0 0 6px rgba(230, 60, 60, .7); }
 #gp-phone.gp-skin-arcane .gp-home-dock {
     border-radius: 40px 40px 14px 14px !important;
@@ -209,3 +214,34 @@ body.gp-theme-arcane #gp-fab {
     #gp-phone#gp-phone.gp-skin-arcane > .gp-island#gp-close { border: 0 !important; box-shadow: none !important; animation: none; }
     #gp-phone#gp-phone.gp-skin-arcane > .gp-statusbar { padding-left: 24px !important; padding-right: 24px !important; }
 }
+
+/* ═══ The floating launcher: a little brass phone (lives outside the phone, so not scoped to the skin) ═══ */
+#gp-fab#gp-fab { width: 46px; height: 70px; opacity: 1 !important; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6)); animation: gp-fab-float 4s ease-in-out infinite; }
+#gp-fab .gp-fab-phone {
+    position: relative; display: block; width: 40px; height: 64px; box-sizing: border-box;
+    border-radius: 20px 20px 8px 8px / 22px 22px 8px 8px;
+    background: linear-gradient(145deg, #f6dc95, #b98a37 35%, #7a5320 60%, #d8b162 85%, #8a6126);
+    box-shadow: 0 0 0 1.5px #3b2412, 0 0 14px rgba(255, 190, 90, .55), inset 0 1px 0 rgba(255, 240, 200, .6);
+    padding: 3px;
+}
+#gp-fab .gp-fab-glass {
+    position: absolute; inset: 3px; border-radius: 17px 17px 6px 6px / 19px 19px 6px 6px;
+    display: flex; align-items: center; justify-content: center;
+    background:
+        radial-gradient(1px 1px at 25% 30%, #fff 50%, transparent 51%),
+        radial-gradient(1px 1px at 70% 22%, #ffe9b0 50%, transparent 51%),
+        radial-gradient(1px 1px at 60% 70%, #fff 50%, transparent 51%),
+        radial-gradient(90% 60% at 50% 0%, rgba(120, 90, 200, .55), transparent 70%),
+        linear-gradient(175deg, #1b1538, #0b0a18);
+    color: #ffd98a; font-size: 15px; text-shadow: 0 0 8px rgba(255, 200, 110, .9);
+}
+#gp-fab .gp-fab-gem {
+    position: absolute; z-index: 2; top: 5px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe3a3 0 15%, #e05a7a 40%, #8e1f4a 80%);
+    box-shadow: 0 0 0 1px #c99a45, 0 0 6px rgba(240, 90, 140, .9);
+}
+#gp-fab .gp-fab-bar { position: absolute; z-index: 2; bottom: 6px; left: 50%; width: 14px; height: 2px; margin-left: -7px; border-radius: 2px; background: #e8c36a; opacity: .8; }
+#gp-fab:hover .gp-fab-phone { box-shadow: 0 0 0 1.5px #3b2412, 0 0 22px rgba(255, 200, 100, .85), inset 0 1px 0 rgba(255, 240, 200, .6); }
+#gp-fab #gp-fab-badge { z-index: 3; }
+@keyframes gp-fab-float { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { #gp-fab#gp-fab { animation: none; } }

@@ -1,4 +1,4 @@
-// Hogwarts apps, part 3: Wand, Patronus & Animagus, Greenhouse, Divination, Magical Creatures,
+// Hogwarts apps, part 3: Wand, Patronus, Greenhouse, Divination, Magical Creatures,
 // Chocolate Frog Cards, Quidditch and Ministry Alerts. Same idea as hogwarts.js: the story writes hidden tags,
 // everything it establishes is rebuilt from the chat, and only what the player does in the phone is stored.
 //   <!--tel:wand:{...}-->  <!--tel:patronus:{...}-->  <!--tel:animagus:{...}-->  <!--tel:plant:{...}-->
@@ -6,10 +6,11 @@
 //   <!--tel:quidditch:{...}-->  <!--tel:ministry:{...}-->
 import { saveMeta, getPhoneMessageText, stripThink, isPhoneAppInstalled } from './state.js';
 import { generateRaw } from '../../../../script.js';
+import { wizarding } from './wizarding.js';
 import { hogStore, hogState, hash32, safeJson, str, norm, chatMessages, storyName, parseJsonObject, recentStory } from './hogwarts.js';
 
 export const WORLD_APPS = ['wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'];
-const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry';
+const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry|vault';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6; // player actions this many messages old or newer are mentioned to the model
 
@@ -25,7 +26,12 @@ export function worldStore() {
     if (!w.petCare || typeof w.petCare !== 'object') w.petCare = {};
     if (!w.cards || typeof w.cards !== 'object') w.cards = {};
     if (typeof w.opened !== 'number') w.opened = 0;
-    if (typeof w.starter !== 'number') w.starter = 3;
+    // Frogs used to come with 3 free ones; now every frog comes from the story.
+    if (typeof w.starter === 'number' && w.starter > 0) { w.opened = Math.max(0, (w.opened || 0) - w.starter); w.starter = 0; }
+    if (!w.sold || typeof w.sold !== 'object') w.sold = {};
+    if (!Array.isArray(w.trades)) w.trades = [];
+    if (!Array.isArray(w.vaultAdded)) w.vaultAdded = [];            // items the player put in the vault themselves
+    if (!w.vaultRemoved || typeof w.vaultRemoved !== 'object') w.vaultRemoved = {}; // item key -> stamp
     if (!w.read || typeof w.read !== 'object') w.read = {};
     if (!w.team || typeof w.team !== 'object') w.team = {};
     return w;
@@ -42,7 +48,7 @@ export function worldState() {
     const w = {
         wand: { history: [] }, patronus: { form: '', status: 'none', memories: [], attempts: 0 }, animagus: { form: '', stage: '', notes: [] },
         plants: new Map(), prophecies: [], creatures: new Map(), frogsGiven: 0, storyCards: [],
-        fixtures: new Map(), team: {}, stats: {}, statLog: [], ministry: [], keys: [],
+        fixtures: new Map(), team: {}, stats: {}, statLog: [], ministry: [], keys: [], vault: new Map(),
     };
     const chat = chatMessages();
     for (let i = 0; i < chat.length; i++) {
@@ -137,6 +143,22 @@ function applyWorld(w, kind, j, key, at) {
         w.creatures.set(id, c);
         return;
     }
+    if (kind === 'vault') {
+        const name = str(j.item || j.name, 80);
+        if (!name) return;
+        const id = 'v:' + norm(name);
+        const qty = Math.trunc(Number(j.qty ?? 1)) || 1;
+        if (/^(remove|take|taken|withdraw|withdrawn|sold|lost|used)$/i.test(str(j.action))) {
+            const cur = w.vault.get(id);
+            if (cur) { cur.qty -= qty; if (cur.qty <= 0) w.vault.delete(id); }
+            return;
+        }
+        const cur = w.vault.get(id) || { id, name, qty: 0, note: '', index: at };
+        cur.qty += Math.max(1, qty);
+        if (str(j.note)) cur.note = str(j.note, 160);
+        w.vault.set(id, cur);
+        return;
+    }
     if (kind === 'frog') {
         const q = Math.trunc(Number(j.qty ?? j.amount ?? 1));
         if (Number.isFinite(q) && q > 0 && q < 100) w.frogsGiven += q;
@@ -187,6 +209,16 @@ export const WAND_CORES = [
     [/dragon/i, 'Dragon heartstring: powerful, quick to learn and flamboyant in spellwork; can be temperamental.'],
     [/unicorn/i, 'Unicorn hair: steady and faithful, the hardest to turn to dark magic, rarely misbehaves.'],
 ];
+// Choices for the wand form (anything the story sets that isn't listed is kept as its own choice).
+const inches = [];
+for (let q = 36; q <= 58; q++) inches.push(`${Math.floor(q / 4)}${['', '¼', '½', '¾'][q % 4]} inches`);
+export const WAND_OPTIONS = {
+    wood: ['Acacia', 'Alder', 'Apple', 'Ash', 'Aspen', 'Beech', 'Blackthorn', 'Black walnut', 'Cedar', 'Cherry', 'Chestnut', 'Cypress', 'Dogwood', 'Ebony', 'Elder', 'Elm', 'English oak', 'Fir', 'Hawthorn', 'Hazel', 'Holly', 'Hornbeam', 'Larch', 'Laurel', 'Maple', 'Pear', 'Pine', 'Poplar', 'Red oak', 'Redwood', 'Rowan', 'Silver lime', 'Spruce', 'Sycamore', 'Vine', 'Walnut', 'Willow', 'Yew'],
+    core: ['Phoenix feather', 'Dragon heartstring', 'Unicorn hair', 'Thestral tail hair', 'Veela hair', 'Kelpie hair', 'Thunderbird tail feather', 'Jackalope antler', 'Snallygaster heartstring', 'Wampus cat hair', 'Horned serpent horn', 'Coral'],
+    length: inches,
+    flexibility: ['Unyielding', 'Rigid', 'Solid', 'Slightly yielding', 'Reasonably supple', 'Fairly bendy', 'Supple', 'Quite flexible', 'Pliant', 'Swishy', 'Whippy', 'Very flexible'],
+    maker: ['Unknown', 'Hogsmeade wandmaker', 'Diagon Alley wandmaker', 'A family heirloom', 'A wandmaker abroad', 'Second-hand shop', 'Made by a relative'],
+};
 export function saveWand(fields) {
     const store = worldStore();
     store.wand = Object.fromEntries(['wood', 'core', 'length', 'flexibility', 'maker'].map((f) => [f, str(fields[f], 80)]));
@@ -231,34 +263,47 @@ export const PET_ACTIONS = [['feed', 'fa-bone', 'Feed'], ['pet', 'fa-hand', 'Pet
 export function careForPet(id, action) { worldStore().petCare[id] = { action, ...stamp() }; saveMeta(); }
 
 // ---------- chocolate frog cards ----------
+// Rarity tiers, from the gray commons to the gold legends. Weights are per card, so a Legendary is a real find.
+export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+const RARITY_WEIGHT = { Common: 30, Uncommon: 14, Rare: 6, Epic: 2.5, Legendary: 0.7 };
+const MARKET_WEIGHT = { Common: 20, Uncommon: 14, Rare: 9, Epic: 4, Legendary: 1.2 };
+const RARITY_PRICE = { Common: 8, Uncommon: 25, Rare: 75, Epic: 250, Legendary: 900 }; // in Galleons
 export const FROG_CARDS = [
     ['Merlin', 'Legendary', 'Medieval wizard and adviser to a king; the most famous wizard of all.'],
     ['Morgan le Fay', 'Legendary', 'Enchantress of Avalon and a gifted healer.'],
     ['Circe', 'Legendary', 'Island sorceress who turned unwelcome sailors into pigs.'],
     ['Hecate', 'Legendary', 'Ancient witch-goddess of crossroads, keys and the moon.'],
-    ['Baba Yaga', 'Legendary', 'Forest witch whose hut walks on chicken legs.'],
-    ['Paracelsus', 'Rare', 'Alchemist and healer who argued every poison is a matter of dose.'],
-    ['Nicolas Flamel', 'Rare', 'Alchemist said to have made the Philosopher’s Stone.'],
+    ['Baba Yaga', 'Epic', 'Forest witch whose hut walks on chicken legs.'],
+    ['Nicolas Flamel', 'Epic', 'Alchemist said to have made the Philosopher’s Stone.'],
+    ['Paracelsus', 'Epic', 'Alchemist and healer who argued every poison is a matter of dose.'],
     ['Cornelius Agrippa', 'Rare', 'Scholar of the occult who wrote books Muggles feared.'],
     ['Ptolemy', 'Rare', 'Astronomer who charted the heavens for centuries of seers.'],
+    ['Mirela Crowe', 'Rare', 'Seer who foretold the Great Fog of 1612.'],
+    ['Cassius Thorne', 'Rare', 'Duelling champion who never lost a bout.'],
+    ['Silas Underbough', 'Rare', 'Negotiated a famous peace between wizards and goblins.'],
+    ['Ottoline Vane', 'Uncommon', 'First witch to fly across the Atlantic by broom.'],
+    ['Tobias Ashgrove', 'Uncommon', 'Seeker who caught the Snitch in three and a half seconds.'],
+    ['Wenona Silverbirch', 'Uncommon', 'Healer who found the cure for moon-measles.'],
+    ['Ezekiel Brimble', 'Uncommon', 'Wandmaker famous for moon-silver cores.'],
+    ['Augustin Merrow', 'Uncommon', 'Befriended the merpeople and wrote the first merrow grammar.'],
+    ['Hester Lark', 'Uncommon', 'Mapped the first owl-post routes across Europe.'],
     ['Elspeth Hawkmoor', 'Common', 'Invented the self-stirring cauldron in 1703.'],
     ['Bartholomew Quillfeather', 'Common', 'Compiled a dictionary of ten thousand jinxes.'],
-    ['Ottoline Vane', 'Common', 'First witch to fly across the Atlantic by broom.'],
     ['Ignatius Bramblewood', 'Common', 'Herbologist who calmed the Screaming Yew.'],
-    ['Mirela Crowe', 'Rare', 'Seer who foretold the Great Fog of 1612.'],
-    ['Tobias Ashgrove', 'Common', 'Seeker who caught the Snitch in three and a half seconds.'],
-    ['Wenona Silverbirch', 'Common', 'Healer who found the cure for moon-measles.'],
-    ['Cassius Thorne', 'Rare', 'Duelling champion who never lost a bout.'],
     ['Imelda Fairweather', 'Common', 'Created the charm that makes rain fall upwards.'],
-    ['Ezekiel Brimble', 'Common', 'Wandmaker famous for moon-silver cores.'],
     ['Rosalind Gale', 'Common', 'Potioneer behind the Draught of Lasting Calm.'],
-    ['Augustin Merrow', 'Common', 'Befriended the merpeople and wrote the first merrow grammar.'],
-    ['Hester Lark', 'Common', 'Mapped the first owl-post routes across Europe.'],
-    ['Silas Underbough', 'Rare', 'Negotiated a famous peace between wizards and goblins.'],
     ['Philippa Thistlewood', 'Common', 'Champion of Gobstones for eleven years running.'],
-].map(([name, rarity, text]) => ({ name, rarity, text }));
-const RARITY_WEIGHT = { Common: 10, Rare: 4, Legendary: 1 };
-export function frogsLeft(w) { const st = worldStore(); return Math.max(0, st.starter + w.frogsGiven - st.opened); }
+    ['Dunstan Pebblesworth', 'Common', 'Invented the map that folds itself back up.'],
+    ['Marigold Fenwick', 'Common', 'Bred the first singing teapot roses.'],
+    ['Osric Mudge', 'Common', 'Wrote the standard guide to de-gnoming a garden.'],
+    ['Lettice Quill', 'Common', 'Invented the quill that never blots.'],
+    ['Godfrey Penhallow', 'Common', 'Held the record for the longest-burning candle charm.'],
+    ['Agatha Wimbleby', 'Common', 'First to teach owls to deliver to moving trains.'],
+].map(([name, rarity, text]) => ({ name, rarity, text, price: RARITY_PRICE[rarity] }));
+const cardByName = (name) => FROG_CARDS.find((c) => norm(c.name) === norm(name));
+export const rarityOf = (name, fallback = 'Rare') => cardByName(name)?.rarity || (RARITIES.includes(fallback) ? fallback : 'Rare');
+/** Frogs come only from the story (bought on the train, at the sweet shop, as gifts). */
+export function frogsLeft(w) { const st = worldStore(); return Math.max(0, w.frogsGiven - st.opened); }
 /** Open one frog. Sometimes it hops away before you get the card. */
 export function openFrog(w) {
     const st = worldStore();
@@ -267,18 +312,82 @@ export function openFrog(w) {
     if (Math.random() < 0.12) { saveMeta(); return { escaped: true }; }
     const total = FROG_CARDS.reduce((n, c) => n + RARITY_WEIGHT[c.rarity], 0);
     let r = Math.random() * total;
-    const card = FROG_CARDS.find((c) => (r -= RARITY_WEIGHT[c.rarity]) < 0) || FROG_CARDS[0];
+    const card = FROG_CARDS.find((c) => (r -= RARITY_WEIGHT[c.rarity]) < 0) || FROG_CARDS[FROG_CARDS.length - 1];
     st.cards[card.name] = (st.cards[card.name] || 0) + 1;
     st.lastCard = { name: card.name, ...stamp() };
     saveMeta();
-    return { card, isNew: st.cards[card.name] === 1 };
+    return { card, isNew: ownedCards(w)[card.name] === 1 };
 }
-/** Cards the player owns: opened in the phone plus given in the story. */
+/** Cards the player owns: opened, bought and given in the story, minus the ones sold. */
 export function ownedCards(w) {
     const st = worldStore();
     const owned = { ...st.cards };
     for (const c of w.storyCards) owned[c.name] = (owned[c.name] || 0) + 1;
+    for (const [name, n] of Object.entries(st.sold)) owned[name] = Math.max(0, (owned[name] || 0) - n);
     return owned;
+}
+
+// The card market: a few cards for sale at collector prices. The stock changes as the story moves on.
+const MARKET_EVERY = 15; // messages
+function seeded(seed) { let x = seed >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+export function marketScale(currency) { return currency === 'GAL' ? 1 : 50; }
+export function cardMarket() {
+    const chat = chatMessages();
+    const bucket = Math.floor(chat.length / MARKET_EVERY);
+    const rand = seeded(hash32(`${bucket}|${chat[0]?.send_date || ''}|${storyName()}`));
+    const pool = FROG_CARDS.slice();
+    const offers = [];
+    while (offers.length < 6 && pool.length) {
+        const total = pool.reduce((n, c) => n + MARKET_WEIGHT[c.rarity], 0);
+        let r = rand() * total;
+        const k = Math.max(0, pool.findIndex((c) => (r -= MARKET_WEIGHT[c.rarity]) < 0));
+        offers.push(pool.splice(k, 1)[0]);
+    }
+    const st = worldStore();
+    const sold = st.market?.bucket === bucket ? st.market.bought : [];
+    return { offers: offers.map((c) => ({ ...c, soldOut: sold.includes(c.name) })), restockIn: MARKET_EVERY - (chat.length % MARKET_EVERY) };
+}
+export function buyCard(name) {
+    const st = worldStore();
+    const bucket = Math.floor(chatMessages().length / MARKET_EVERY);
+    if (st.market?.bucket !== bucket) st.market = { bucket, bought: [] };
+    st.market.bought.push(name);
+    st.cards[name] = (st.cards[name] || 0) + 1;
+    st.trades.push({ name, kind: 'bought', ...stamp() });
+    if (st.trades.length > 30) st.trades.splice(0, st.trades.length - 30);
+    saveMeta();
+}
+export function sellCard(name) {
+    const st = worldStore();
+    st.sold[name] = (st.sold[name] || 0) + 1;
+    st.trades.push({ name, kind: 'sold', ...stamp() });
+    if (st.trades.length > 30) st.trades.splice(0, st.trades.length - 30);
+    saveMeta();
+}
+export const sellPrice = (card) => Math.max(1, Math.round(card.price * 0.4));
+
+// ---------- Gringotts vault ----------
+/** Everything in the vault: what the story put there plus what the player added, minus what they took out. */
+export function vaultItems(w = worldState()) {
+    const st = worldStore();
+    const items = [...w.vault.values()].map((x) => ({ ...x, source: 'story' }));
+    for (const a of st.vaultAdded) items.push({ id: a.id, name: a.name, qty: 1, note: a.note, source: 'you', at: a.at });
+    return items.filter((x) => !st.vaultRemoved[x.id]);
+}
+export function addVaultItem(name, note = '') {
+    const n = str(name, 80);
+    if (!n) return null;
+    const item = { id: 'u' + Date.now().toString(36), name: n, note: str(note, 160), ...stamp() };
+    worldStore().vaultAdded.push(item);
+    saveMeta();
+    return item;
+}
+export function removeVaultItem(id) {
+    const st = worldStore();
+    const own = st.vaultAdded.findIndex((x) => x.id === id);
+    if (own >= 0) st.vaultAdded.splice(own, 1);
+    else st.vaultRemoved[id] = stamp();
+    saveMeta();
 }
 
 // ---------- quidditch ----------
@@ -321,10 +430,11 @@ export function worldSync(silent) {
         store.seen.push(key);
         if (silent) continue;
         if (kind === 'wand' && on('wand')) out.push({ text: `Wand · ${str(j.event, 20) || 'updated'}${str(j.wood) ? ': ' + [str(j.wood, 20), str(j.core, 30)].filter(Boolean).join(', ') : ''}`, icon: 'fa-wand-sparkles', app: 'wand' });
-        else if ((kind === 'patronus' || kind === 'animagus') && on('patronus')) out.push({ text: kind === 'patronus' ? `Patronus · ${str(j.status || j.stage, 20) || 'attempt'}${str(j.form) ? ': ' + str(j.form, 30) : ''}` : `Animagus · ${str(j.stage || j.status, 30) || 'progress'}${str(j.form) ? ' (' + str(j.form, 30) + ')' : ''}`, icon: kind === 'patronus' ? 'fa-paw' : 'fa-cat', app: 'patronus' });
+        else if (kind === 'patronus' && on('patronus')) out.push({ text: kind === 'patronus' ? `Patronus · ${str(j.status || j.stage, 20) || 'attempt'}${str(j.form) ? ': ' + str(j.form, 30) : ''}` : `Animagus · ${str(j.stage || j.status, 30) || 'progress'}${str(j.form) ? ' (' + str(j.form, 30) + ')' : ''}`, icon: kind === 'patronus' ? 'fa-paw' : 'fa-cat', app: 'patronus' });
         else if (kind === 'plant' && on('greenhouse')) out.push({ text: `Greenhouse · ${str(j.name, 40)}${str(j.stage) ? ': ' + str(j.stage, 20) : ''}`, icon: 'fa-seedling', app: 'greenhouse' });
         else if (kind === 'prophecy' && on('divination')) out.push({ text: `Divination · ${j.fulfilled ? 'it came true!' : (str(j.by, 30) || 'a prophecy') + ': ' + str(j.text, 50)}`, icon: 'fa-eye', app: 'divination' });
         else if (kind === 'creature' && on('creatures')) out.push({ text: `${j.pet ? 'Your pet' : 'Bestiary'} · ${str(j.name, 40)}${str(j.note) ? ': ' + str(j.note, 40) : ''}`, icon: 'fa-dragon', app: 'creatures' });
+        else if (kind === 'vault' && on('bank')) out.push({ text: `Gringotts vault · ${/^(remove|take|taken|withdraw|withdrawn|sold|lost|used)$/i.test(str(j.action)) ? 'taken out' : 'stored'}: ${str(j.item || j.name, 40)}`, icon: 'fa-building-columns', app: 'bank' });
         else if ((kind === 'frog' || kind === 'frogcard') && on('frogcards')) out.push({ text: kind === 'frog' ? `+${Math.trunc(Number(j.qty ?? 1)) || 1} Chocolate Frog${Number(j.qty) > 1 ? 's' : ''} to open!` : `New card: ${str(j.name, 40)}`, icon: 'fa-frog', app: 'frogcards' });
         else if (kind === 'quidditch' && on('quidditch')) out.push({ text: `Quidditch · ${str(j.match, 40) || str(j.role, 30) || str(j.stat, 20) || 'update'}${str(j.result) ? ': ' + str(j.result, 40) : str(j.when) ? ' · ' + str(j.when, 30) : ''}`, icon: 'fa-broom', app: 'quidditch' });
         else if (kind === 'ministry' && on('ministry')) out.push({ text: `Ministry · ${str(j.title, 60) || str(j.text, 60)}`, icon: norm(j.level) === 'urgent' ? 'fa-triangle-exclamation' : 'fa-landmark', app: 'ministry' });
@@ -346,9 +456,8 @@ export function worldInjectBlock() {
         if (wd.wood || wd.core) parts.push(`${me}’s wand: ${[wd.wood, wd.core, wd.length, wd.flexibility].filter(Boolean).join(', ')}${wd.broken ? ' (currently BROKEN)' : ''}.`);
     }
     if (on('patronus')) {
-        parts.push(`PATRONUS & ANIMAGUS: when ${me} attempts a Patronus: <!--tel:patronus:{"status":"wisp|partial|corporeal","form":"animal, once it shows","memory":"the memory used","cast":true}-->; Animagus training: <!--tel:animagus:{"stage":"started|mandrake leaf|potion|transformed|registered","form":"animal","note":"short"}-->.`);
+        parts.push(`PATRONUS: when ${me} attempts a Patronus: <!--tel:patronus:{"status":"wisp|partial|corporeal","form":"animal, once it shows","memory":"the memory used","cast":true}-->.`);
         if (w.patronus.status !== 'none' || w.patronus.form) parts.push(`${me}’s Patronus: ${w.patronus.status}${w.patronus.form ? ', a ' + w.patronus.form : ''}.`);
-        if (w.animagus.stage) parts.push(`${me}’s Animagus training: ${w.animagus.stage}${w.animagus.form ? ' (' + w.animagus.form + ')' : ''}.`);
         if (st.memory && fresh(st.memoryAt)) parts.push(`${me} has chosen this happy memory for their Patronus: "${st.memory}".`);
     }
     if (on('greenhouse')) {
@@ -372,9 +481,21 @@ export function worldInjectBlock() {
         const cared = Object.entries(st.petCare).filter(([, c]) => fresh(c)).map(([id, c]) => `${verb[c.action] || c.action} ${w.creatures.get(id)?.petName || w.creatures.get(id)?.name || id}`);
         if (cared.length) parts.push(`${me} just took care of their pets (${cared.join(', ')}).`);
     }
+    if (on('bank') && wizarding()) {
+        parts.push(`GRINGOTTS VAULT: when something is put into or taken out of ${me}'s Gringotts vault in the story: <!--tel:vault:{"item":"what it is","qty":1,"action":"add|remove","note":"short"}-->.`);
+        const items = vaultItems(w);
+        if (items.length) parts.push(`Items in ${me}'s vault: ` + items.slice(0, 20).map((x) => `${x.name}${x.qty > 1 ? ` ×${x.qty}` : ''}`).join(', ') + '.');
+        const added = st.vaultAdded.filter(fresh);
+        const taken = [...w.vault.values()].filter((x) => fresh(st.vaultRemoved[x.id]));
+        if (added.length || taken.length) parts.push(`${me} just ${[added.length && 'stored ' + added.map((x) => x.name).join(', ') + ' in the vault', taken.length && 'took ' + taken.map((x) => x.name).join(', ') + ' out of the vault'].filter(Boolean).join(' and ')}.`);
+    }
     if (on('frogcards')) {
-        parts.push(`CHOCOLATE FROGS: when ${me} gets Chocolate Frogs: <!--tel:frog:{"qty":2}-->; a specific card given or found in the story: <!--tel:frogcard:{"name":"famous witch or wizard","note":"short"}-->.`);
-        const owned = Object.keys(ownedCards(w)).length;
+        parts.push(`CHOCOLATE FROGS: ${me} only gets frogs in the story (bought from the trolley or a sweet shop, won, or given). Each time ${me} gets some: <!--tel:frog:{"qty":2}-->; a specific card given or found in the story: <!--tel:frogcard:{"name":"famous witch or wizard","rarity":"Common|Uncommon|Rare|Epic|Legendary","note":"short"}-->.`);
+        const owned = Object.entries(ownedCards(w)).filter(([, n]) => n > 0).length;
+        const best = Object.entries(ownedCards(w)).filter(([n, k]) => k > 0 && ['Epic', 'Legendary'].includes(rarityOf(n))).map(([n]) => n);
+        if (best.length) parts.push(`${me}'s prized cards: ${best.slice(0, 6).join(', ')}.`);
+        const trades = st.trades.filter(fresh);
+        if (trades.length) parts.push(`${me} just ${trades.map((t) => `${t.kind} the ${t.name} card ${t.kind === 'bought' ? 'from' : 'to'} the card market`).join('; ')} (paid from the Gringotts vault).`);
         if (owned) parts.push(`${me} collects Chocolate Frog cards (${owned} different so far).`);
         if (st.lastCard && fresh(st.lastCard)) parts.push(`${me} just got the ${st.lastCard.name} card from a Chocolate Frog.`);
     }

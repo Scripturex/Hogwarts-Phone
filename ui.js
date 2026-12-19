@@ -239,12 +239,16 @@ function createFab() {
     if (document.getElementById('gp-fab')) return;
     const fab = document.createElement('div');
     fab.id = 'gp-fab';
-    fab.innerHTML = `${ic('fa-mobile-screen-button')}<span id="gp-fab-badge" class="gp-hidden"></span>`;
+    // A little brass phone: arched mirror, gem on top, a sparkle on the glass. Tap to open, drag to move.
+    fab.innerHTML = `<span class="gp-fab-phone" aria-hidden="true"><span class="gp-fab-gem"></span><span class="gp-fab-glass">${ic('fa-wand-magic-sparkles')}</span><span class="gp-fab-bar"></span></span><span id="gp-fab-badge" class="gp-hidden"></span>`;
+    fab.setAttribute('role', 'button');
+    fab.setAttribute('aria-label', 'Open the phone');
+    fab.title = 'Open the phone';
     document.body.appendChild(fab);
 
     // Позиция: сохранённая ВСЕГДА зажимается в текущий вьюпорт (позиция с широкого
     // монитора не должна уносить кнопку за экран телефона). Дефолт — правый край.
-    const FAB_SZ = 48;
+    const FAB_W = 46, FAB_H = 70;
     const applyFabPos = () => {
         const st = getSettings();
         const vw = window.innerWidth, vh = window.innerHeight;
@@ -254,14 +258,14 @@ function createFab() {
             left = p.left; top = p.top;
         } else if (p && typeof p.right === 'number') {
             // Миграция старого формата {right,bottom} → {left,top}
-            left = vw - FAB_SZ - p.right;
-            top = vh - FAB_SZ - (p.bottom ?? 190);
+            left = vw - FAB_W - p.right;
+            top = vh - FAB_H - (p.bottom ?? 190);
         } else {
-            left = vw - FAB_SZ - 16;
+            left = vw - FAB_W - 16;
             top = Math.round(vh * 0.55);
         }
-        left = Math.max(2, Math.min(left, vw - FAB_SZ - 2));
-        top = Math.max(2, Math.min(top, vh - FAB_SZ - 2));
+        left = Math.max(2, Math.min(left, vw - FAB_W - 2));
+        top = Math.max(2, Math.min(top, vh - FAB_H - 2));
         fab.style.left = `${left}px`;
         fab.style.top = `${top}px`;
         fab.style.right = 'auto';
@@ -849,6 +853,7 @@ export function render() {
     else if (currentScreen === 'ofnew') renderOfNew(screen);
     else if (['bank','banktx','bankloan','bankmortgage','bankrec'].includes(currentScreen)) renderBankApp(screen,{view:currentScreen,navigate:goto,render,toast,updateInjection:updatePhoneInjection});
     else if (currentScreen === 'shop') renderShop(screen);
+    else if (currentScreen === 'knockturn') { currentShopCat = 'da_knockturn'; renderShopCat(screen); }
     else if (currentScreen === 'shopcat') renderShopCat(screen);
     else if (currentScreen === 'shoporders') renderShopOrders(screen);
     else if (currentScreen === 'casino') renderCasino(screen);
@@ -1543,6 +1548,7 @@ function renderHome(screen) {
                     <div class="gp-app-icon gp-app-shop">${ic(wizIcon('shop', 'fa-bag-shopping'))}${pendingOrders() > 0 ? `<span class="gp-app-badge">${pendingOrders()}</span>` : ''}</div>
                     <div class="gp-app-name">${wizName('shop', 'Магазин')}</div>
                 </div>
+                ${wizarding() ? `<div class="gp-app" data-app="knockturn"><div class="gp-app-icon gp-app-knockturn">${ic('fa-skull')}</div><div class="gp-app-name">Knockturn</div></div>` : ''}
                 <div class="gp-app" data-app="chans">
                     <div class="gp-app-icon gp-app-chans">${ic('fa-paper-plane')}${unreadChannels() > 0 ? `<span class="gp-app-badge">${unreadChannels()}</span>` : ''}</div>
                     <div class="gp-app-name">Каналы</div>
@@ -4110,7 +4116,7 @@ function renderShopCat(screen) {
     }
 
     setHtmlKeepScroll(screen, '.gp-shop-scroll', `
-        <div class="gp-shop-catalog"><header class="gp-market-header">
+        <div class="gp-shop-catalog${cat.id === 'da_knockturn' ? ' gp-knockturn' : ''}"><header class="gp-market-header">
             <button type="button" id="gp-back" aria-label="Назад">${bankIcon('ChevronLeft')}</button>
             <h2>${esc(cat.name)}</h2>
             ${data && data.stores?.length ? `<button type="button" id="gp-shop-refresh" aria-label="Обновить каталог" ${busy ? 'disabled' : ''}>${bankIcon(busy ? 'LoaderCircle' : 'RotateCw')}</button>` : '<span></span>'}
@@ -4128,7 +4134,7 @@ function renderShopCat(screen) {
         _shopFocusItem = '';
     }
 
-    screen.querySelector('#gp-back')?.addEventListener('click', () => goto('shop'));
+    screen.querySelector('#gp-back')?.addEventListener('click', () => goto(currentShopCat === 'da_knockturn' ? 'home' : 'shop'));
     screen.querySelector('[data-shop-payer]')?.addEventListener('click', () => openShopPayerPicker(screen, render));
     screen.querySelector('#gp-shop-tryon')?.addEventListener('change',event=>{getShop().tryOnPersona=event.target.checked;saveMeta();render();});
     // Картинка товара: витрина оживает, но рисуем только по просьбе —

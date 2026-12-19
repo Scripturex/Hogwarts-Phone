@@ -6,7 +6,7 @@
 // file name → home-screen icon class (gp-app-<class>)
 export const CUSTOM_ICON_FILES = {
     // Hogwarts apps
-    'owl-post': 'msg', 'gringotts': 'bank', 'diagon-alley': 'shop', 'daily-prophet': 'tw', 'moving-pictures': 'ig',
+    'owl-post': 'msg', 'gringotts': 'bank', 'diagon-alley': 'shop', 'knockturn-alley': 'knockturn', 'daily-prophet': 'tw', 'wizardgram': 'ig',
     'house': 'house', 'spellbook': 'spells', 'potions': 'potions', 'invitations': 'invites',
     'timetable': 'timetable', 'report-card': 'report', 'sorting-quiz': 'sorting', 'clubs': 'clubs',
     'hogsmeade': 'hogsmeade', 'dances': 'dances', 'love-letters': 'letters',

@@ -1,8 +1,9 @@
 // Screens for the Hogwarts apps (see hogwarts.js for the data).
 import {
     HOUSES, HOUSE_STYLE, hogState, hogStore, setHouse, answerInvite, sendHouseChat, houseMembers,
-    spellList, potionList, inviteList, standings,
+    spellList, potionList, inviteList, standings, gossipList, generateGossip, deleteGossip, houseStats,
 } from './hogwarts.js';
+import { league } from './hogwarts-world.js';
 import { saveMeta } from './state.js';
 import { renderSchoolApp, SCHOOL_APPS } from './hogwarts-school-ui.js';
 import { renderLifeApp, LIFE_APPS } from './hogwarts-life-ui.js';
@@ -12,7 +13,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const ic = (name) => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 
-const ui = { houseTab: 'points', potionTab: 'recipes', inviteTab: 'pending', spellOpen: null, potionOpen: null, spellFilter: '', answering: null, sending: false };
+const ui = { gossiping: false, houseTab: 'points', potionTab: 'recipes', inviteTab: 'pending', spellOpen: null, potionOpen: null, spellFilter: '', answering: null, sending: false };
 
 export function header(title, extra = '') {
     return `<div class="gp-header gp-hog-header">
@@ -100,11 +101,39 @@ function renderHouse(screen, api) {
             ${c.mine ? '' : `<small>${esc(c.from)}</small>`}<span>${esc(c.text)}</span></div>`).join('') : `<div class="gp-hog-empty">The ${esc(house)} group chat is quiet. Say hi to your housemates!</div>`}
             ${ui.sending ? '<div class="gp-hog-msg gp-hog-typing"><span>…</span></div>' : ''}</div>`;
         void me;
+    } else if (ui.houseTab === 'gossip') {
+        const list = gossipList(s);
+        body = `<div class="gp-hog-card gp-hog-gossip-head">${ic('fa-comment-dots')}<span class="gp-hog-row-main"><b>Common room whispers</b><small>What ${esc(house)} is saying. Not all of it is true.</small></span>
+            <button type="button" class="gp-hog-accept" data-hog-gossip ${ui.gossiping ? 'disabled' : ''}>${ui.gossiping ? ic('fa-spinner fa-spin') : ic('fa-ear-listen')} Listen in</button></div>
+            ${list.length ? list.slice(0, 40).map((g) => `<div class="gp-hog-gossip gp-hog-heat-${g.heat}">
+                <div class="gp-hog-gossip-top"><span class="gp-hog-heat" title="How juicy">${'🔥'.repeat(g.heat)}</span>${g.about ? `<b>${esc(g.about)}</b>` : ''}${g.story ? '<span class="gp-hog-pill">Overheard</span>' : ''}</div>
+                <p>“${esc(g.text)}”</p>
+                <small>${g.source && !/^anon/i.test(g.source) ? 'heard from ' + esc(g.source) : 'source unknown'}</small>
+                ${g.story ? '' : `<button type="button" class="gp-hog-gossip-x" data-hog-gossip-del="${esc(g.id)}" aria-label="Forget this rumour">${ic('fa-xmark')}</button>`}
+            </div>`).join('') : '<div class="gp-hog-empty">No gossip yet. Tap “Listen in” to hear what your housemates are whispering about, or wait for rumours to start in the story.</div>'}`;
     } else {
         const members = houseMembers(s);
+        const hs = houseStats(s);
+        const lg = (() => { try { return league(s).find((r) => r.team === house); } catch { return null; } })();
+        const stat = (n, label) => `<div><b>${n}</b><small>${label}</small></div>`;
         body = `<div class="gp-hog-card gp-hog-info" style="--hc:${st.color};--ha:${st.accent}">
             ${crest(house, 'lg')}<h3>${esc(house)}</h3><p>${esc(st.motto)}</p>
         </div>
+        <div class="gp-hog-section">${ic('fa-chart-simple')} House stats</div>
+        <div class="gp-hog-card gp-hog-statgrid">
+            ${stat(hs.rank ? ['1st', '2nd', '3rd', '4th'][hs.rank - 1] : '–', 'in the House Cup')}
+            ${stat(hs.total, 'house points')}
+            ${stat(hs.rank === 1 ? (hs.gap > 0 ? '+' + hs.gap : '–') : '−' + hs.gap, hs.rank === 1 ? 'lead over 2nd' : 'behind 1st')}
+            ${stat('+' + hs.gained, 'points won')}
+            ${stat('−' + hs.lost, 'points lost')}
+            ${stat((hs.mine > 0 ? '+' : '') + hs.mine, 'won by you')}
+            ${stat(`${hs.wins}/${hs.played}`, 'contests won')}
+            ${stat(lg ? `${lg.won}–${lg.lost}` : '0–0', 'Quidditch record')}
+            ${stat(hs.housemates, 'housemates')}
+        </div>
+        ${hs.best ? `<div class="gp-hog-row"><span class="gp-hog-amount gp-hog-up">+${hs.best.amount}</span><span class="gp-hog-row-main"><b>Best moment</b><small>${esc(hs.best.reason || 'points awarded')}${hs.best.student ? ' · ' + esc(hs.best.student) : ''}</small></span></div>` : ''}
+        ${hs.worst ? `<div class="gp-hog-row"><span class="gp-hog-amount gp-hog-down">${hs.worst.amount}</span><span class="gp-hog-row-main"><b>Worst moment</b><small>${esc(hs.worst.reason || 'points taken')}${hs.worst.student ? ' · ' + esc(hs.worst.student) : ''}</small></span></div>` : ''}
+        ${hs.earners.length ? `<div class="gp-hog-section">${ic('fa-medal')} Top point winners</div>${hs.earners.map(([who, n], i) => `<div class="gp-hog-row"><span class="gp-hog-rank">${i + 1}</span><span class="gp-hog-row-main"><b>${esc(who)}</b></span><b>${n > 0 ? '+' : ''}${n}</b></div>`).join('')}` : ''}
         <div class="gp-hog-section">Housemates you've talked to</div>
         ${members.length ? `<div class="gp-hog-chips">${members.map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : '<div class="gp-hog-muted">Nobody yet.</div>'}
         <div class="gp-hog-section">Change house</div>
@@ -115,12 +144,19 @@ function renderHouse(screen, api) {
         <button type="submit" class="gp-iconbtn" aria-label="Send" ${ui.sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button></form>` : '';
     const el = keepScroll(screen, `<div class="gp-hog gp-hog-house"${st ? ` style="--hc:${st.color};--ha:${st.accent}"` : ''}>
         ${header(house ? `${crest(house, 'xs')} ${esc(house)}` : 'House')}
-        ${house ? tabs([['points', 'Points'], ['tournaments', 'Tournaments', live || ''], ['chat', 'Chat'], ['info', 'House']], ui.houseTab, 'hog-tab') : ''}
+        ${house ? tabs([['points', 'Points'], ['tournaments', 'Matches', live || ''], ['chat', 'Chat'], ['gossip', 'Gossip'], ['info', 'Stats']], ui.houseTab, 'hog-tab') : ''}
         <div class="gp-hog-scroll">${body}</div>${composer}
     </div>`);
     if (ui.houseTab === 'chat' && el) el.scrollTop = el.scrollHeight;
     screen.querySelectorAll('[data-hog-tab]').forEach((b) => b.onclick = () => { ui.houseTab = b.dataset.hogTab; api.render(); });
     screen.querySelectorAll('[data-hog-house]').forEach((b) => b.onclick = () => { setHouse(b.dataset.hogHouse); ui.houseTab = 'points'; api.changed(); api.toast(`Welcome to ${b.dataset.hogHouse}!`, 'fa-hat-wizard'); });
+    screen.querySelector('[data-hog-gossip]')?.addEventListener('click', async () => {
+        if (ui.gossiping) return;
+        ui.gossiping = true; api.render();
+        try { const n = await generateGossip(); api.toast(`${n} new rumour${n === 1 ? '' : 's'}`, 'fa-comment-dots'); } catch (err) { api.toast(err.message || 'Could not listen in', 'fa-circle-exclamation'); }
+        ui.gossiping = false; api.changed();
+    });
+    screen.querySelectorAll('[data-hog-gossip-del]').forEach((b) => b.onclick = () => { deleteGossip(b.dataset.hogGossipDel); api.render(); });
     const form = screen.querySelector('[data-hog-send]');
     if (form) form.onsubmit = async (e) => {
         e.preventDefault();
